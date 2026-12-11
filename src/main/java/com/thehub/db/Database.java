@@ -72,6 +72,6 @@ final class Database {
             );
         }
 
-        return values;
+        return Map.copyOf(values);
     }
 }

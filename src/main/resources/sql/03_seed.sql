@@ -1,6 +1,10 @@
 -- The Hub Coworking
 -- Initial Data Population
 
+-- BEGIN and COMMIT let this file run on its own in psql.
+-- DatabaseInitializer runs it last inside its own transaction: there BEGIN only
+-- raises a warning, and COMMIT commits the whole initialization. Keep it last.
+
 BEGIN;
 
 

@@ -48,6 +48,8 @@ public final class DatabaseInitializer {
 
         try (Statement statement = connection.createStatement()) {
             statement.execute(sql);
+        } catch (SQLException e) {
+            throw new SQLException("Failed in " + path + ": " + e.getMessage(), e.getSQLState(), e);
         }
 
         System.out.println("Executed: " + path);

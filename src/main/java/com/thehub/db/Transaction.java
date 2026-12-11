@@ -34,7 +34,11 @@ public final class Transaction implements AutoCloseable {
             return new Transaction(connection);
 
         } catch (SQLException | RuntimeException e) {
-            connection.close();
+            try {
+                connection.close();
+            } catch (SQLException closeFailure) {
+                e.addSuppressed(closeFailure);
+            }
             throw e;
         }
     }
