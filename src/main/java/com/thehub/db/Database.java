@@ -20,10 +20,12 @@ final class Database {
     private Database() {
     }
 
+    // Opens a new connection with the settings from the environment or .env.
     static Connection getConnection() throws SQLException {
         return DriverManager.getConnection(URL, USER, PASSWORD);
     }
 
+    // Reads a setting from the environment first, then .env. Fails if it is missing.
     private static String setting(String key) {
         String value = System.getenv(key);
 
@@ -40,6 +42,7 @@ final class Database {
         return value;
     }
 
+    // Loads .env from the working directory, if there is one.
     private static Properties loadDotEnv() {
         Properties properties = new Properties();
         Path file = Path.of(".env");

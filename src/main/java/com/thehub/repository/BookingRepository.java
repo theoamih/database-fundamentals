@@ -27,7 +27,8 @@ public final class BookingRepository {
 
     // CREATE
 
-    public long create( long memberId, long resourceId, LocalDateTime hourStarting) throws SQLException {
+    // Adds a booking and returns its ID. Throws BookingConflictException if the slot is taken.
+    public long create(long memberId, long resourceId, LocalDateTime hourStarting) throws SQLException {
 
         String sql = """
                 INSERT INTO booking (member_id, resource_id, hour_starting)
@@ -57,6 +58,7 @@ public final class BookingRepository {
 
     // READ
 
+    // Finds a booking by ID.
     public Optional<Booking> findById(long bookingId) throws SQLException {
 
         String sql = """
@@ -70,23 +72,12 @@ public final class BookingRepository {
             statement.setLong(1, bookingId);
 
             try (ResultSet result = statement.executeQuery()) {
-
-                if (!result.next()) {
-                    return Optional.empty();
-                }
-
-                Booking booking = new Booking(
-                        result.getLong("booking_id"),
-                        result.getLong("member_id"),
-                        result.getLong("resource_id"),
-                        result.getObject("hour_starting", LocalDateTime.class)
-                );
-
-                return Optional.of(booking);
+                return result.next() ? Optional.of(toBooking(result)) : Optional.empty();
             }
         }
     }
 
+    // Finds a room or desk ID by its name, e.g. "Room A".
     public Optional<Long> findResourceId(String name) throws SQLException {
 
         String sql = """
@@ -110,9 +101,11 @@ public final class BookingRepository {
         }
     }
 
+    // Lists the rooms with no booking at the given hour.
     public List<String> findAvailableRooms(LocalDateTime hourStarting)
             throws SQLException {
 
+        // Bookings only start on the hour, so 11:30 would match none and every room would look free.
         if (!hourStarting.equals(hourStarting.truncatedTo(ChronoUnit.HOURS))) {
             throw new IllegalArgumentException(
                     "Booking time must start on a whole hour"
@@ -158,6 +151,8 @@ public final class BookingRepository {
 
     // UPDATE
 
+    // Changes a booking. Returns false if it does not exist.
+    // Throws BookingConflictException if the new slot is taken.
     public boolean update(Booking booking) throws SQLException {
 
         String sql = """
@@ -188,6 +183,7 @@ public final class BookingRepository {
 
     // DELETE
 
+    // Deletes a booking. Returns false if it does not exist. The audit keeps its history.
     public boolean delete(long bookingId) throws SQLException {
 
         String sql = """
@@ -203,6 +199,17 @@ public final class BookingRepository {
         }
     }
 
+    // Maps the current row to a Booking.
+    private static Booking toBooking(ResultSet result) throws SQLException {
+        return new Booking(
+                result.getLong("booking_id"),
+                result.getLong("member_id"),
+                result.getLong("resource_id"),
+                result.getObject("hour_starting", LocalDateTime.class)
+        );
+    }
+
+    // True only when the error comes from uq_booking_resource_hour, not any other unique key.
     private static boolean isSlotTaken(SQLException e) {
 
         if (!(e instanceof PSQLException psql)) {

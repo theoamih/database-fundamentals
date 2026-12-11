@@ -24,6 +24,7 @@ public final class Demo {
     }
 
 
+    // Shows which rooms are free at the contested hour.
     private static void showRoomAvailability() throws Exception {
 
         System.out.println("\n=== ROOM AVAILABILITY ===");
@@ -39,15 +40,13 @@ public final class Demo {
     }
 
 
+    // Creates, reads, updates and deletes a member and a booking, then commits.
     private static void runCrud() throws Exception {
 
         try (Transaction transaction = Transaction.begin(ACTOR)) {
 
             MemberRepository members = transaction.members();
             BookingRepository bookings = transaction.bookings();
-
-
-            // MEMBER CRUD
 
             System.out.println("\n=== MEMBER CRUD ===");
 
@@ -74,9 +73,6 @@ public final class Demo {
 
             System.out.println("Member updated: " + members.update(updatedMember));
             System.out.println("Updated record: " + members.findById(memberId).orElseThrow());
-
-
-            // BOOKING CRUD
 
             System.out.println("\n=== BOOKING CRUD ===");
 
@@ -106,9 +102,6 @@ public final class Demo {
 
             System.out.println("Booking deleted: " + bookings.delete(bookingId));
             System.out.println("Booking still exists: " + bookings.findById(bookingId).isPresent());
-
-
-            // DELETE DEMONSTRATION MEMBER
 
             System.out.println("\n=== MEMBER DELETION ===");
 

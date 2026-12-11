@@ -20,7 +20,8 @@ public final class MemberRepository {
 
     // CREATE
 
-    public long create( Long companyId, String name, String email, String notes ) throws SQLException {
+    // Adds a member and returns its ID. The email is stored in lowercase.
+    public long create(Long companyId, String name, String email, String notes) throws SQLException {
 
         String sql = """
                 INSERT INTO member (company_id, name, email, notes)
@@ -45,6 +46,7 @@ public final class MemberRepository {
 
     // READ
 
+    // Finds a member by ID.
     public Optional<Member> findById(long memberId) throws SQLException {
 
         String sql = """
@@ -63,6 +65,7 @@ public final class MemberRepository {
         }
     }
 
+    // Finds a member by email, ignoring case.
     public Optional<Member> findByEmail(String email) throws SQLException {
 
         String sql = """
@@ -84,6 +87,7 @@ public final class MemberRepository {
 
     // UPDATE
 
+    // Changes a member. Returns false if it does not exist.
     public boolean update(Member member) throws SQLException {
 
         String sql = """
@@ -110,6 +114,7 @@ public final class MemberRepository {
 
     // DELETE
 
+    // Deletes a member. Fails if the member still has bookings, memberships or invoices.
     public boolean delete(long memberId) throws SQLException {
 
         String sql = """
@@ -126,6 +131,7 @@ public final class MemberRepository {
     }
 
 
+    // Maps the current row to a Member.
     private static Member toMember(ResultSet result) throws SQLException {
         return new Member(
                 result.getLong("member_id"),

@@ -13,6 +13,7 @@ public final class DatabaseInitializer {
     private DatabaseInitializer() {
     }
 
+    // Builds the schema, triggers and seed data in an empty database.
     public static void main(String[] args) throws SQLException, IOException {
 
         try (Connection connection = Database.getConnection()) {
@@ -40,7 +41,8 @@ public final class DatabaseInitializer {
         }
     }
 
-    private static void executeScript( Connection connection, String path ) throws IOException, SQLException {
+    // Runs one SQL file from the classpath.
+    private static void executeScript(Connection connection, String path) throws IOException, SQLException {
 
         String sql = readScript(path);
 
@@ -51,18 +53,20 @@ public final class DatabaseInitializer {
         System.out.println("Executed: " + path);
     }
 
+    // Reads a SQL file bundled under src/main/resources.
     private static String readScript(String path) throws IOException {
 
-        try (InputStream input =  DatabaseInitializer.class.getResourceAsStream(path)) {
+        try (InputStream input = DatabaseInitializer.class.getResourceAsStream(path)) {
 
             if (input == null) {
                 throw new IOException("SQL resource not found: " + path);
             }
 
-            return new String( input.readAllBytes(), StandardCharsets.UTF_8);
+            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
 
+    // Stops if the database already has tables, so seed data is never loaded twice.
     private static void ensureEmptyDatabase(Connection connection) throws SQLException {
 
         String sql = """

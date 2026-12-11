@@ -23,6 +23,7 @@ public final class Transaction implements AutoCloseable {
         this.bookings = new BookingRepository(connection);
     }
 
+    // Opens a connection, starts a transaction and records who is making the changes.
     public static Transaction begin(String actor) throws SQLException {
 
         Connection connection = Database.getConnection();
@@ -38,19 +39,23 @@ public final class Transaction implements AutoCloseable {
         }
     }
 
+    // Member operations inside this transaction.
     public MemberRepository members() {
         return members;
     }
 
+    // Booking operations inside this transaction.
     public BookingRepository bookings() {
         return bookings;
     }
 
+    // Makes the changes permanent.
     public void commit() throws SQLException {
         connection.commit();
         committed = true;
     }
 
+    // Rolls back anything not committed, then closes the connection.
     @Override
     public void close() throws SQLException {
         try {
@@ -62,6 +67,7 @@ public final class Transaction implements AutoCloseable {
         }
     }
 
+    // Sets thehub.actor for this transaction only. The audit triggers read it.
     private static void setActor(Connection connection, String actor)
             throws SQLException {
 
