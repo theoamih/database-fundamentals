@@ -164,3 +164,9 @@ CREATE TABLE booking_audit (
             END
         )
 );
+
+
+-- Looks up one booking's history in time order.
+
+CREATE INDEX idx_booking_audit_booking
+    ON booking_audit (booking_id, changed_at);
