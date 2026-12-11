@@ -345,7 +345,8 @@ JOIN resource
 -- 8. Invoices
 -- Preserve original amounts and statuses.
 -- Actual issue dates are unknown.
--- Bright's January invoice has unresolved terms.
+-- Resolve applicable terms on the first day of the billing month.
+-- Link the terms only when the applicable fee matches the invoice amount.
 
 INSERT INTO invoice (
     invoice_no,
@@ -359,54 +360,66 @@ INSERT INTO invoice (
 SELECT
     data.invoice_no,
     member.member_id,
-    plan_terms.terms_id,
-    CAST(data.billing_month AS DATE),
+    matched.terms_id,
+    data.billing_month,
     data.amount_ghs,
     data.status,
     CASE
-        WHEN plan_terms.terms_id IS NULL THEN 'UNKNOWN'
+        WHEN matched.terms_id IS NULL THEN 'UNKNOWN'
         ELSE 'INFERRED'
     END
 FROM (
     VALUES
-        ('INV-001', 'nii@armahdigital.com', '2025-01-01', 900, 'PAID', 'RESIDENT'),
-        ('INV-002', 'nii@armahdigital.com', '2025-02-01', 900, 'ISSUED', 'RESIDENT'),
+        ('INV-001', 'nii@armahdigital.com',     DATE '2025-01-01',  900, 'PAID'),
+        ('INV-002', 'nii@armahdigital.com',     DATE '2025-02-01',  900, 'ISSUED'),
 
-        ('INV-003', 'zainab@sahelfoods.com', '2025-01-01', 900, 'PAID', 'RESIDENT'),
-        ('INV-004', 'zainab@sahelfoods.com', '2025-02-01', 300, 'ISSUED', 'FLEX'),
+        ('INV-003', 'zainab@sahelfoods.com',    DATE '2025-01-01',  900, 'PAID'),
+        ('INV-004', 'zainab@sahelfoods.com',    DATE '2025-02-01',  300, 'ISSUED'),
 
-        ('INV-005', 'kojo.anane@example.com', '2025-01-01', 300, 'PAID', 'FLEX'),
-        ('INV-006', 'kojo.anane@example.com', '2025-02-01', 300, 'ISSUED', 'FLEX'),
+        ('INV-005', 'kojo.anane@example.com',   DATE '2025-01-01',  300, 'PAID'),
+        ('INV-006', 'kojo.anane@example.com',   DATE '2025-02-01',  300, 'ISSUED'),
 
-        ('INV-007', 'linda@owusuco.com', '2025-01-01', 900, 'PAID', 'RESIDENT'),
-        ('INV-008', 'linda@owusuco.com', '2025-02-01', 900, 'ISSUED', 'RESIDENT'),
+        ('INV-007', 'linda@owusuco.com',        DATE '2025-01-01',  900, 'PAID'),
+        ('INV-008', 'linda@owusuco.com',        DATE '2025-02-01',  900, 'ISSUED'),
 
-        ('INV-009', 'bright@voltalabs.com', '2025-01-01', 2000, 'PAID', NULL),
-        ('INV-010', 'bright@voltalabs.com', '2025-02-01', 2000, 'ISSUED', 'STUDIO'),
+        ('INV-009', 'bright@voltalabs.com',     DATE '2025-01-01', 2000, 'PAID'),
+        ('INV-010', 'bright@voltalabs.com',     DATE '2025-02-01', 2000, 'ISSUED'),
 
-        ('INV-011', 'naa.dedei@example.com', '2025-01-01', 300, 'PAID', 'FLEX'),
-        ('INV-012', 'naa.dedei@example.com', '2025-02-01', 300, 'ISSUED', 'FLEX'),
+        ('INV-011', 'naa.dedei@example.com',    DATE '2025-01-01',  300, 'PAID'),
+        ('INV-012', 'naa.dedei@example.com',    DATE '2025-02-01',  300, 'ISSUED'),
 
-        ('INV-013', 'tunde@bellologistics.com', '2025-01-01', 900, 'PAID', 'RESIDENT'),
-        ('INV-014', 'tunde@bellologistics.com', '2025-02-01', 900, 'ISSUED', 'RESIDENT'),
+        ('INV-013', 'tunde@bellologistics.com', DATE '2025-01-01',  900, 'PAID'),
+        ('INV-014', 'tunde@bellologistics.com', DATE '2025-02-01',  900, 'ISSUED'),
 
-        ('INV-015', 'efua@greenghana.org', '2025-01-01', 2000, 'PAID', 'STUDIO'),
-        ('INV-016', 'efua@greenghana.org', '2025-02-01', 2000, 'ISSUED', 'STUDIO')
+        ('INV-015', 'efua@greenghana.org',      DATE '2025-01-01', 2000, 'PAID'),
+        ('INV-016', 'efua@greenghana.org',      DATE '2025-02-01', 2000, 'ISSUED')
 ) AS data (
     invoice_no,
     email,
     billing_month,
     amount_ghs,
-    status,
-    plan_name
+    status
 )
 JOIN member
     ON member.email = data.email
-LEFT JOIN membership_plan
-    ON membership_plan.name = data.plan_name
-LEFT JOIN plan_terms
-    ON plan_terms.plan_id = membership_plan.plan_id
-    AND plan_terms.valid_from = DATE '2025-01-01';
+LEFT JOIN LATERAL (
+    SELECT
+        plan_terms.terms_id,
+        plan_terms.monthly_fee_ghs
+    FROM membership
+    JOIN plan_terms
+        ON plan_terms.plan_id = membership.plan_id
+    WHERE membership.member_id = member.member_id
+        AND membership.valid_from <= data.billing_month
+        AND (
+            membership.valid_to IS NULL
+            OR data.billing_month < membership.valid_to
+        )
+        AND plan_terms.valid_from <= data.billing_month
+    ORDER BY plan_terms.valid_from DESC
+    LIMIT 1
+) AS matched
+    ON matched.monthly_fee_ghs = data.amount_ghs;
 
 
 -- 9. Synchronize the booking identity sequence.
