@@ -168,4 +168,34 @@ BEGIN
 END;
 $$;
 
+
+-- 10. Creating, changing and deleting a booking is audited,
+-- and the history survives the deletion (2.16).
+
+DO $$
+DECLARE
+    new_id BIGINT;
+BEGIN
+    INSERT INTO booking (member_id, resource_id, hour_starting)
+    SELECT member.member_id, resource.resource_id, TIMESTAMP '2025-03-03 10:00'
+    FROM member, resource
+    WHERE member.email = 'zainab@sahelfoods.com'
+        AND resource.name = 'Room A'
+    RETURNING booking_id INTO new_id;
+
+    UPDATE booking SET hour_starting = TIMESTAMP '2025-03-03 11:00' WHERE booking_id = new_id;
+
+    DELETE FROM booking WHERE booking_id = new_id;
+
+    ASSERT (
+        SELECT STRING_AGG(operation, ',' ORDER BY audit_id)
+        FROM booking_audit
+        WHERE booking_id = new_id
+            AND changed_by = 'constraint tests'
+    ) = 'INSERT,UPDATE,DELETE', 'booking history is incomplete';
+
+    RAISE NOTICE 'PASS 10 booking % audited from creation to deletion', new_id;
+END;
+$$;
+
 ROLLBACK;
