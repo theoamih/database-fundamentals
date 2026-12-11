@@ -1,0 +1,2 @@
+booking_id,member_name,company,member_email,current_plan,resource,resource_type,hour_starting,member_notes,rejection_reason,conflicting_booking_id
+45,Zainab Musah,Sahel Foods,zainab@sahelfoods.com,FLEX,Room A,ROOM,2025-02-20 11:00,,Double booking - provisional rejection,44
