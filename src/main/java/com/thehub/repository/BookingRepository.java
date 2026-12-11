@@ -113,23 +113,17 @@ public final class BookingRepository {
         }
 
         String sql = """
-            SELECT resource.name
-
-            FROM resource
-
-            WHERE resource.resource_type = 'ROOM'
-
-                AND NOT EXISTS (
-                    SELECT 1
-
-                    FROM booking
-
-                    WHERE booking.resource_id = resource.resource_id
-                        AND booking.hour_starting = ?
-                )
-
-            ORDER BY resource.name
-            """;
+                SELECT resource.name
+                FROM resource
+                WHERE resource.resource_type = 'ROOM'
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM booking
+                        WHERE booking.resource_id = resource.resource_id
+                            AND booking.hour_starting = ?
+                    )
+                ORDER BY resource.name
+                """;
 
         List<String> availableRooms = new ArrayList<>();
 

@@ -16,6 +16,8 @@ public final class Demo {
     // Room A is already taken at this hour by booking 44 (2.6).
     private static final LocalDateTime CONTESTED_HOUR = LocalDateTime.of(2025, 2, 20, 11, 0);
 
+    private static final String NOT_SEEDED = "Seed data not found. Run DatabaseInitializer first.";
+
     public static void main(String[] args) throws Exception {
 
         showRoomAvailability();
@@ -76,7 +78,8 @@ public final class Demo {
 
             System.out.println("\n=== BOOKING CRUD ===");
 
-            long resourceId = bookings.findResourceId("Room A").orElseThrow();
+            long resourceId = bookings.findResourceId("Room A")
+                    .orElseThrow(() -> new IllegalStateException(NOT_SEEDED));
 
             long bookingId = bookings.create(
                     memberId,
@@ -125,10 +128,11 @@ public final class Demo {
 
             long zainab = transaction.members()
                     .findByEmail("zainab@sahelfoods.com")
-                    .orElseThrow()
+                    .orElseThrow(() -> new IllegalStateException(NOT_SEEDED))
                     .memberId();
 
-            long roomA = transaction.bookings().findResourceId("Room A").orElseThrow();
+            long roomA = transaction.bookings().findResourceId("Room A")
+                    .orElseThrow(() -> new IllegalStateException(NOT_SEEDED));
 
             System.out.println("Booking Room A at " + CONTESTED_HOUR + " for Zainab Musah");
 
