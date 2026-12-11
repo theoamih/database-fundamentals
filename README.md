@@ -38,7 +38,7 @@ The conceptual and logical models were documented and committed before physical 
 
 Readers interested in understanding why particular decisions were made should begin with `MODEL.md` and `DESIGN_RATIONALE.md`.
 
-The implementation is scoped to the lab's tasks. Some things that may look like omissions, such as no access control and optional member names, are deliberate decisions. They are listed with their reasons in [section 12, Deliberate Design Choices](#12-deliberate-design-choices). Please read that section before treating any of them as a defect.
+The implementation is scoped to the lab's tasks. Some things that may look like omissions, such as no access control and optional member names, are deliberate decisions. The reasoning behind these trade-offs is documented in [section 12, Deliberate Design Choices](#12-deliberate-design-choices).
 
 ## 3. Implemented Solution
 
@@ -312,6 +312,7 @@ The [constraint tests](src/test/sql/constraint_tests.sql) verify:
 - Append-only commercial terms.
 - Rejection of booking changes without an actor.
 - Automatic recording of price-change attribution.
+- Auditing of a booking's creation, change and deletion, with the history kept after the booking is deleted.
 
 Open the file in a SQL client such as pgAdmin or DBeaver and run it as one script, or run it from the project root with `psql`, which is installed with PostgreSQL:
 
@@ -376,7 +377,8 @@ and in MODEL.md.
   with no name. Keeping her preserves GHS 4,000 of invoices and her place in Q3 without
   inventing a name (MODEL.md 2.3).
 - **`.env` values are read literally.** Quotes and backslashes are not interpreted, so a
-  password is used exactly as written. Three settings do not justify a parsing library.
+  password is used exactly as written. Malformed lines and duplicate keys are rejected.
+  Three settings do not justify a parsing library.
 - **The tests stop at the first failure.** A failing test raises an error that aborts the
   transaction, so it is impossible to miss. Each test prints PASS when it holds.
 - **No access control.** The brief asks for audit and history, not restricted accounts. The
