@@ -163,7 +163,7 @@ I will use 1 January 2025 as the initial PlanTerms baseline, marked `ESTIMATED` 
 
 The brief's *What They're Hoping For* requires identifying who changed a price and when. PlanTerms will retain each new version with `recorded_by` and `recorded_at`, separate from its effective date. This avoids a separate price audit table for ordinary changes.
 
-I will enforce append-only history using a trigger that rejects UPDATE and DELETE. Ordinary application users cannot truncate the table or disable triggers. New versions require an application-supplied actor and a database-generated recording time; missing actors will be rejected. The controlled legacy import is an exception: unknown original actors and timestamps remain NULL, not the import time.
+I will enforce append-only history using a trigger that rejects UPDATE and DELETE. New versions require an application-supplied actor and a database-generated recording time; missing actors will be rejected. The controlled legacy import is an exception: unknown original actors and timestamps remain NULL, not the import time.
 
 An incorrect effective price will be corrected through a new version with a new effective date, leaving existing invoices unchanged. Correcting a version on the same effective date, correcting an erroneous scheduled future version, or restating past terms requires a controlled administrative procedure with its own audit history, outside this lab's scope.
 
@@ -185,7 +185,7 @@ A database trigger will audit INSERT (new values only), UPDATE (both) and DELETE
 
 A shared database login cannot identify the staff member. Java or an authorized SQL client will supply an actor using a transaction-local setting, which the trigger reads alongside a database-generated timestamp. Missing actors cause ordinary changes to be rejected. Transaction-local scope prevents identity leaking across reused connections. This records the supplied identity, not independently authenticated staff; production would require authenticated sessions.
 
-A trigger will reject UPDATE and DELETE on BookingAudit. Ordinary application users cannot directly insert audit rows, truncate the table or disable triggers; authorized trigger insertion is allowed. This is protection against ordinary application changes, not privileged administrators. Legacy creation and modification history is unknown; seed audit entries, if generated, will identify import events at the actual import time.
+A trigger will reject UPDATE and DELETE on BookingAudit. This is protection against ordinary application changes, not privileged administrators. Legacy creation and modification history is unknown; seed audit entries, if generated, will identify import events at the actual import time.
 
 ### 2.17 Storage of free-form member and company notes
 

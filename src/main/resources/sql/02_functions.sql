@@ -27,16 +27,14 @@ $$;
 CREATE FUNCTION audit_booking_changes()
 RETURNS TRIGGER
 LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = pg_catalog, pg_temp
 AS $$
 BEGIN
-    INSERT INTO public.booking_audit (booking_id, operation, old_values, new_values, changed_by)
+    INSERT INTO booking_audit (booking_id, operation, old_values, new_values, changed_by)
     VALUES (COALESCE(NEW.booking_id, OLD.booking_id),
             TG_OP,
             TO_JSONB(OLD),
             TO_JSONB(NEW),
-            public.current_actor());
+            current_actor());
     RETURN NULL;
 END;
 $$;

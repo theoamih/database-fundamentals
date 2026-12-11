@@ -24,18 +24,6 @@ final class Database {
         return DriverManager.getConnection(URL, USER, PASSWORD);
     }
 
-    static Connection getAdminConnection() throws SQLException {
-        return DriverManager.getConnection(
-                URL,
-                setting("HUB_ADMIN_USER"),
-                setting("HUB_ADMIN_PASSWORD")
-        );
-    }
-
-    static String appPassword() {
-        return PASSWORD;
-    }
-
     private static String setting(String key) {
         String value = System.getenv(key);
 
