@@ -54,6 +54,10 @@ Under *A Few Things Worth Knowing*, the brief mentions notes about members and t
 
 I decided to model Company separately so members can share a company and company information can be stored independently. Kojo Anane and Naa Dedei are listed as `Freelance`, which does not establish a shared organization. I will not import `Freelance` as a company; their company references will be NULL. A member may belong to at most one company, and affiliation is optional.
 
+Company names are not unique. Two unrelated businesses can share a name, and the data has no registration number to tell them apart, so a company is identified by `company_id`. The seed links members to companies by name only because the five supplied names are distinct.
+
+Deleting a company sets its members' `company_id` to NULL. Members, their bookings, memberships and invoices must outlive the company record, and since affiliation is already optional, a member without a company is a valid state. Blocking the delete instead would mean editing every member by hand before a closed company could be removed.
+
 ### 2.2 Member identification and email capitalization
 
 Bookings 5 and 46 in `data/bookings.csv` both name Linda Owusu and the RESIDENT plan, but use `linda@owusuco.com` and `LINDA@owusuco.com`. These similarities suggest a shared identity but do not prove it: different people can share a name and plan.
