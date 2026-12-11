@@ -185,8 +185,6 @@ A database trigger will audit INSERT (new values only), UPDATE (both) and DELETE
 
 A shared database login cannot identify the staff member. Java or an authorized SQL client will supply an actor using a transaction-local setting, which the trigger reads alongside a database-generated timestamp. Missing actors cause ordinary changes to be rejected. Transaction-local scope prevents identity leaking across reused connections. This records the supplied identity, not independently authenticated staff; production would require authenticated sessions.
 
-A trigger will reject UPDATE and DELETE on BookingAudit. This is protection against ordinary application changes, not privileged administrators. Legacy creation and modification history is unknown; seed audit entries, if generated, will identify import events at the actual import time.
-
 ### 2.17 Storage of free-form member and company notes
 
 Under *A Few Things Worth Knowing*, the brief describes notes with varying content. The `member_notes` column in `data/bookings.csv` contains ordinary text, including pet arrangements, invoice preferences and desk preferences. Linda's note repeats in bookings 5 and 6.
