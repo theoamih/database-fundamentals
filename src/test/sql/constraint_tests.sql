@@ -1,13 +1,13 @@
 -- The Hub Coworking
 -- Constraint tests (2.2, 2.6, 2.7, 2.10, 2.14, 2.15, 2.16)
 --
--- Run after DatabaseInitializer, as the database owner, from the project root:
+-- Run after DatabaseInitializer, as the database owner. Either open this file in a
+-- SQL client (pgAdmin, DBeaver) and run it as one script, or from the project root:
 --   psql -h localhost -U postgres -d thehub -f src/test/sql/constraint_tests.sql
 --
--- Each test prints PASS or stops the script with an error.
+-- Each test prints a PASS notice. A failing test raises an error and aborts the
+-- transaction, so the tests after it do not run.
 -- The script ends with ROLLBACK, so nothing is kept.
-
-\set ON_ERROR_STOP on
 
 BEGIN;
 
