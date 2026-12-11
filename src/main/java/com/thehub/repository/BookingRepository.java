@@ -1,6 +1,8 @@
 package com.thehub.repository;
 
 import com.thehub.model.Booking;
+import org.postgresql.util.PSQLException;
+import org.postgresql.util.ServerErrorMessage;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -14,8 +16,7 @@ import java.util.Optional;
 
 public final class BookingRepository {
 
-    // PostgreSQL unique_violation. On booking this can only be uq_booking_resource_hour.
-    private static final String UNIQUE_VIOLATION = "23505";
+    private static final String SLOT_CONSTRAINT = "uq_booking_resource_hour";
 
     private final Connection connection;
 
@@ -46,7 +47,7 @@ public final class BookingRepository {
             }
 
         } catch (SQLException e) {
-            if (UNIQUE_VIOLATION.equals(e.getSQLState())) {
+            if (isSlotTaken(e)) {
                 throw new BookingConflictException(e.getMessage(), e);
             }
             throw e;
@@ -177,7 +178,7 @@ public final class BookingRepository {
             return statement.executeUpdate() == 1;
 
         } catch (SQLException e) {
-            if (UNIQUE_VIOLATION.equals(e.getSQLState())) {
+            if (isSlotTaken(e)) {
                 throw new BookingConflictException(e.getMessage(), e);
             }
             throw e;
@@ -200,5 +201,16 @@ public final class BookingRepository {
 
             return statement.executeUpdate() == 1;
         }
+    }
+
+    private static boolean isSlotTaken(SQLException e) {
+
+        if (!(e instanceof PSQLException psql)) {
+            return false;
+        }
+
+        ServerErrorMessage error = psql.getServerErrorMessage();
+
+        return error != null && SLOT_CONSTRAINT.equals(error.getConstraint());
     }
 }
