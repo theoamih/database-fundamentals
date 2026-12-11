@@ -9,7 +9,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
 
-public final class Database {
+final class Database {
 
     private static final Properties DOT_ENV = loadDotEnv();
 
@@ -20,12 +20,20 @@ public final class Database {
     private Database() {
     }
 
-    public static Connection getConnection() throws SQLException {
+    static Connection getConnection() throws SQLException {
         return DriverManager.getConnection(URL, USER, PASSWORD);
     }
 
-    public static String url() {
-        return URL;
+    static Connection getAdminConnection() throws SQLException {
+        return DriverManager.getConnection(
+                URL,
+                setting("HUB_ADMIN_USER"),
+                setting("HUB_ADMIN_PASSWORD")
+        );
+    }
+
+    static String appPassword() {
+        return PASSWORD;
     }
 
     private static String setting(String key) {

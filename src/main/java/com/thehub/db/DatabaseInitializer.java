@@ -4,9 +4,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.sql.ResultSet;
 
 public final class DatabaseInitializer {
 
@@ -15,13 +16,16 @@ public final class DatabaseInitializer {
 
     public static void main(String[] args) throws SQLException, IOException {
 
-        try (Connection connection = Database.getConnection()) {
+        try (Connection connection = Database.getAdminConnection()) {
 
             ensureEmptyDatabase(connection);
 
             executeScript(connection, "/sql/01_schema.sql");
             executeScript(connection, "/sql/02_functions.sql");
             executeScript(connection, "/sql/03_seed.sql");
+            executeScript(connection, "/sql/05_roles.sql");
+
+            setAppPassword(connection);
 
             System.out.println("Database initialized successfully.");
         }
@@ -48,6 +52,31 @@ public final class DatabaseInitializer {
 
             return new String( input.readAllBytes(), StandardCharsets.UTF_8);
         }
+    }
+
+    // ALTER ROLE does not accept a bind parameter, so the database quotes
+    // the password with FORMAT(%L) and the result is run as a statement.
+    private static void setAppPassword(Connection connection) throws SQLException {
+
+        String alterRole;
+
+        try (
+                PreparedStatement statement = connection.prepareStatement(  "SELECT FORMAT('ALTER ROLE hub_app PASSWORD %L', ?)")
+            ) {
+
+            statement.setString(1, Database.appPassword());
+
+            try (ResultSet result = statement.executeQuery()) {
+                result.next();
+                alterRole = result.getString(1);
+            }
+        }
+
+        try (Statement statement = connection.createStatement()) {
+            statement.execute(alterRole);
+        }
+
+        System.out.println("Set password for hub_app");
     }
 
     private static void ensureEmptyDatabase(Connection connection) throws SQLException {
