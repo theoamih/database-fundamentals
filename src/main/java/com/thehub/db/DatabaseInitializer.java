@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.ResultSet;
 
 public final class DatabaseInitializer {
 
@@ -15,6 +16,8 @@ public final class DatabaseInitializer {
     public static void main(String[] args) throws SQLException, IOException {
 
         try (Connection connection = Database.getConnection()) {
+
+            ensureEmptyDatabase(connection);
 
             executeScript(connection, "/sql/01_schema.sql");
             executeScript(connection, "/sql/02_functions.sql");
@@ -44,6 +47,30 @@ public final class DatabaseInitializer {
             }
 
             return new String( input.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static void ensureEmptyDatabase(Connection connection) throws SQLException {
+
+        String sql = """
+            SELECT EXISTS (
+                SELECT 1
+                FROM information_schema.tables
+                WHERE table_schema = 'public'
+                    AND table_type = 'BASE TABLE'
+            )
+            """;
+
+        try (
+                Statement statement = connection.createStatement();
+                ResultSet result = statement.executeQuery(sql)
+        ) {
+
+            if (result.next() && result.getBoolean(1)) {
+                throw new IllegalStateException(
+                        "Database already contains tables. Initialization aborted."
+                );
+            }
         }
     }
 }
