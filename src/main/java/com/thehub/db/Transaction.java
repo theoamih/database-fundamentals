@@ -66,9 +66,16 @@ public final class Transaction implements AutoCloseable {
             if (!committed) {
                 connection.rollback();
             }
-        } finally {
-            connection.close();
+        } catch (SQLException rollbackFailure) {
+            try {
+                connection.close();
+            } catch (SQLException closeFailure) {
+                rollbackFailure.addSuppressed(closeFailure);
+            }
+            throw rollbackFailure;
         }
+
+        connection.close();
     }
 
     // Sets thehub.actor for this transaction only. The audit triggers read it.

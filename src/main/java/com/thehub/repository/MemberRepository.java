@@ -37,7 +37,10 @@ public final class MemberRepository {
             statement.setString(4, notes);
 
             try (ResultSet result = statement.executeQuery()) {
-                result.next();
+                if (!result.next()) {
+                    throw new SQLException("Member creation returned no identifier");
+                }
+
                 return result.getLong("member_id");
             }
         }

@@ -33,7 +33,11 @@ public final class DatabaseInitializer {
                 connection.commit();
 
             } catch (SQLException | IOException | RuntimeException e) {
-                connection.rollback();
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackFailure) {
+                    e.addSuppressed(rollbackFailure);
+                }
                 throw e;
             }
 

@@ -44,7 +44,10 @@ public final class BookingRepository {
             statement.setObject(3, hourStarting);
 
             try (ResultSet result = statement.executeQuery()) {
-                result.next();
+                if (!result.next()) {
+                    throw new SQLException("Booking creation returned no identifier");
+                }
+
                 return result.getLong("booking_id");
             }
 
