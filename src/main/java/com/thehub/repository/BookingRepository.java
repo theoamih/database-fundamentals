@@ -16,6 +16,7 @@ import java.util.Optional;
 
 public final class BookingRepository {
 
+    // Must match the constraint name in 01_schema.sql.
     private static final String SLOT_CONSTRAINT = "uq_booking_resource_hour";
 
     private final Connection connection;
@@ -49,7 +50,7 @@ public final class BookingRepository {
 
         } catch (SQLException e) {
             if (isSlotTaken(e)) {
-                throw new BookingConflictException(e.getMessage(), e);
+                throw new BookingConflictException(slotTakenMessage(resourceId, hourStarting), e);
             }
             throw e;
         }
@@ -168,7 +169,8 @@ public final class BookingRepository {
 
         } catch (SQLException e) {
             if (isSlotTaken(e)) {
-                throw new BookingConflictException(e.getMessage(), e);
+                throw new BookingConflictException(
+                        slotTakenMessage(booking.resourceId(), booking.hourStarting()), e);
             }
             throw e;
         }
@@ -201,6 +203,10 @@ public final class BookingRepository {
                 result.getLong("resource_id"),
                 result.getObject("hour_starting", LocalDateTime.class)
         );
+    }
+
+    private static String slotTakenMessage(long resourceId, LocalDateTime hourStarting) {
+        return "Resource " + resourceId + " is already booked at " + hourStarting;
     }
 
     // True only when the error comes from uq_booking_resource_hour, not any other unique key.

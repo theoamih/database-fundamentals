@@ -143,6 +143,7 @@ public final class Demo {
         } catch (BookingConflictException e) {
             System.out.println("Refused by the database:");
             System.out.println(e.getMessage());
+            System.out.println(e.getCause().getMessage());
         }
     }
 }
