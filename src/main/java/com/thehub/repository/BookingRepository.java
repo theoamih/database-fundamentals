@@ -7,9 +7,15 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 public final class BookingRepository {
+
+    // PostgreSQL unique_violation. On booking this can only be uq_booking_resource_hour.
+    private static final String UNIQUE_VIOLATION = "23505";
 
     private final Connection connection;
 
@@ -38,6 +44,12 @@ public final class BookingRepository {
                 result.next();
                 return result.getLong("booking_id");
             }
+
+        } catch (SQLException e) {
+            if (UNIQUE_VIOLATION.equals(e.getSQLState())) {
+                throw new BookingConflictException(e.getMessage(), e);
+            }
+            throw e;
         }
     }
 
@@ -74,6 +86,74 @@ public final class BookingRepository {
         }
     }
 
+    public Optional<Long> findResourceId(String name) throws SQLException {
+
+        String sql = """
+                SELECT resource_id
+                FROM resource
+                WHERE name = ?
+                """;
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, name);
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                if (!result.next()) {
+                    return Optional.empty();
+                }
+
+                return Optional.of(result.getLong("resource_id"));
+            }
+        }
+    }
+
+    public List<String> findAvailableRooms(LocalDateTime hourStarting)
+            throws SQLException {
+
+        if (!hourStarting.equals(hourStarting.truncatedTo(ChronoUnit.HOURS))) {
+            throw new IllegalArgumentException(
+                    "Booking time must start on a whole hour"
+            );
+        }
+
+        String sql = """
+            SELECT resource.name
+
+            FROM resource
+
+            WHERE resource.resource_type = 'ROOM'
+
+                AND NOT EXISTS (
+                    SELECT 1
+
+                    FROM booking
+
+                    WHERE booking.resource_id = resource.resource_id
+                        AND booking.hour_starting = ?
+                )
+
+            ORDER BY resource.name
+            """;
+
+        List<String> availableRooms = new ArrayList<>();
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setObject(1, hourStarting);
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                while (result.next()) {
+                    availableRooms.add(result.getString("name"));
+                }
+            }
+        }
+
+        return availableRooms;
+    }
+
 
     // UPDATE
 
@@ -95,6 +175,12 @@ public final class BookingRepository {
             statement.setLong(4, booking.bookingId());
 
             return statement.executeUpdate() == 1;
+
+        } catch (SQLException e) {
+            if (UNIQUE_VIOLATION.equals(e.getSQLState())) {
+                throw new BookingConflictException(e.getMessage(), e);
+            }
+            throw e;
         }
     }
 

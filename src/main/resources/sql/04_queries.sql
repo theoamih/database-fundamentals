@@ -266,3 +266,27 @@ WHERE member.email = 'bright@voltalabs.com'
         membership.valid_to IS NULL
         OR membership.valid_to > DATE '2025-01-10'
     );
+
+
+
+-- Improvement: list the rooms still free at a given hour, so staff
+-- can offer an alternative instead of attempting a booking that will be refused.
+-- Example: 2025-02-20 11:00, when Room A is taken by booking 44.
+-- BookingRepository.findAvailableRooms runs the same query with the hour as a parameter.
+
+SELECT resource.name
+
+FROM resource
+
+WHERE resource.resource_type = 'ROOM'
+
+    AND NOT EXISTS (
+        SELECT 1
+
+        FROM booking
+
+        WHERE booking.resource_id = resource.resource_id
+            AND booking.hour_starting = TIMESTAMP '2025-02-20 11:00'
+    )
+
+ORDER BY resource.name;

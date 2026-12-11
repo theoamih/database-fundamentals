@@ -1,151 +1,151 @@
 package com.thehub;
 
-import com.thehub.db.Database;
-import com.thehub.model.Member;
+import com.thehub.db.Transaction;
 import com.thehub.model.Booking;
-import com.thehub.repository.MemberRepository;
+import com.thehub.model.Member;
+import com.thehub.repository.BookingConflictException;
 import com.thehub.repository.BookingRepository;
+import com.thehub.repository.MemberRepository;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.time.LocalDateTime;
 
 public final class Demo {
 
-    public static void main(String[] args) throws SQLException {
+    private static final String ACTOR = "JDBC Demo";
 
-        try (Connection connection = Database.getConnection()) {
+    // Room A is already taken at this hour by booking 44 (2.6).
+    private static final LocalDateTime CONTESTED_HOUR = LocalDateTime.of(2025, 2, 20, 11, 0);
 
-            connection.setAutoCommit(false);
+    public static void main(String[] args) throws Exception {
 
-            try {
-
-                setActor(connection, "JDBC Demo");
-
-                MemberRepository members = new MemberRepository(connection);
-                BookingRepository bookings = new BookingRepository(connection);
-
-
-                // MEMBER CRUD
-
-                System.out.println("\n=== MEMBER CRUD ===");
-
-                long memberId = members.create(
-                        null,
-                        "Demo Member",
-                        "demo@example.com",
-                        "Created by JDBC demonstration"
-                );
-
-                System.out.println("Created member: " + memberId);
-
-                Member member = members.findById(memberId).orElseThrow();
-
-                System.out.println("Read member: " + member);
-
-                Member updatedMember = new Member(
-                        member.memberId(),
-                        member.companyId(),
-                        "Updated Demo Member",
-                        member.email(),
-                        "Updated through JDBC"
-                );
-
-                System.out.println("Member updated: " + members.update(updatedMember));
-                System.out.println("Updated record: " + members.findById(memberId).orElseThrow());
+        showRoomAvailability();
+        runCrud();
+        showDoubleBookingRefused();
+    }
 
 
-                // BOOKING CRUD
+    private static void showRoomAvailability() throws Exception {
 
-                System.out.println("\n=== BOOKING CRUD ===");
+        System.out.println("\n=== ROOM AVAILABILITY ===");
 
-                long resourceId = findResourceId(connection, "Room A");
+        try (Transaction transaction = Transaction.begin(ACTOR)) {
 
-                long bookingId = bookings.create(
-                        memberId,
-                        resourceId,
-                        LocalDateTime.of(2025, 3, 3, 9, 0)
-                );
-
-                System.out.println("Created booking: " + bookingId);
-
-                Booking booking = bookings.findById(bookingId).orElseThrow();
-
-                System.out.println("Read booking: " + booking);
-
-                Booking updatedBooking = new Booking(
-                        booking.bookingId(),
-                        booking.memberId(),
-                        booking.resourceId(),
-                        booking.hourStarting().plusHours(1)
-                );
-
-                System.out.println("Booking updated: " + bookings.update(updatedBooking));
-                System.out.println("Updated booking: " + bookings.findById(bookingId).orElseThrow());
-
-                System.out.println("Booking deleted: " + bookings.delete(bookingId));
-                System.out.println("Booking still exists: " + bookings.findById(bookingId).isPresent());
-
-
-                // DELETE DEMONSTRATION MEMBER
-
-                System.out.println("\n=== MEMBER DELETION ===");
-
-                System.out.println("Member deleted: " + members.delete(memberId));
-                System.out.println("Member still exists: " + members.findById(memberId).isPresent());
-
-
-                connection.commit();
-
-                System.out.println("\nCRUD demonstration completed successfully.");
-
-            } catch (SQLException | RuntimeException e) {
-
-                connection.rollback();
-                throw e;
-            }
+            System.out.println("Requested hour: " + CONTESTED_HOUR);
+            System.out.println(
+                    "Available rooms: "
+                            + transaction.bookings().findAvailableRooms(CONTESTED_HOUR)
+            );
         }
     }
 
 
-    private static void setActor(Connection connection, String actor)
-            throws SQLException {
+    private static void runCrud() throws Exception {
 
-        String sql = """
-                SELECT SET_CONFIG('thehub.actor', ?, TRUE)
-                """;
+        try (Transaction transaction = Transaction.begin(ACTOR)) {
 
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            MemberRepository members = transaction.members();
+            BookingRepository bookings = transaction.bookings();
 
-            statement.setString(1, actor);
-            statement.execute();
+
+            // MEMBER CRUD
+
+            System.out.println("\n=== MEMBER CRUD ===");
+
+            long memberId = members.create(
+                    null,
+                    "Demo Member",
+                    "demo@example.com",
+                    "Created by JDBC demonstration"
+            );
+
+            System.out.println("Created member: " + memberId);
+
+            Member member = members.findById(memberId).orElseThrow();
+
+            System.out.println("Read member: " + member);
+
+            Member updatedMember = new Member(
+                    member.memberId(),
+                    member.companyId(),
+                    "Updated Demo Member",
+                    member.email(),
+                    "Updated through JDBC"
+            );
+
+            System.out.println("Member updated: " + members.update(updatedMember));
+            System.out.println("Updated record: " + members.findById(memberId).orElseThrow());
+
+
+            // BOOKING CRUD
+
+            System.out.println("\n=== BOOKING CRUD ===");
+
+            long resourceId = bookings.findResourceId("Room A").orElseThrow();
+
+            long bookingId = bookings.create(
+                    memberId,
+                    resourceId,
+                    LocalDateTime.of(2025, 3, 3, 9, 0)
+            );
+
+            System.out.println("Created booking: " + bookingId);
+
+            Booking booking = bookings.findById(bookingId).orElseThrow();
+
+            System.out.println("Read booking: " + booking);
+
+            Booking updatedBooking = new Booking(
+                    booking.bookingId(),
+                    booking.memberId(),
+                    booking.resourceId(),
+                    booking.hourStarting().plusHours(1)
+            );
+
+            System.out.println("Booking updated: " + bookings.update(updatedBooking));
+            System.out.println("Updated booking: " + bookings.findById(bookingId).orElseThrow());
+
+            System.out.println("Booking deleted: " + bookings.delete(bookingId));
+            System.out.println("Booking still exists: " + bookings.findById(bookingId).isPresent());
+
+
+            // DELETE DEMONSTRATION MEMBER
+
+            System.out.println("\n=== MEMBER DELETION ===");
+
+            System.out.println("Member deleted: " + members.delete(memberId));
+            System.out.println("Member still exists: " + members.findById(memberId).isPresent());
+
+            transaction.commit();
+
+            System.out.println("\nCRUD demonstration completed successfully.");
         }
     }
 
 
-    private static long findResourceId(Connection connection, String name)
-            throws SQLException {
+    // Replays booking 45 from the export: Zainab Musah, Room A, 2025-02-20 11:00.
 
-        String sql = """
-                SELECT resource_id
-                FROM resource
-                WHERE name = ?
-                """;
+    private static void showDoubleBookingRefused() throws Exception {
 
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+        System.out.println("\n=== DOUBLE BOOKING ===");
 
-            statement.setString(1, name);
+        try (Transaction transaction = Transaction.begin(ACTOR)) {
 
-            try (ResultSet result = statement.executeQuery()) {
+            long zainab = transaction.members()
+                    .findByEmail("zainab@sahelfoods.com")
+                    .orElseThrow()
+                    .memberId();
 
-                if (!result.next()) {
-                    throw new SQLException("Resource not found: " + name);
-                }
+            long roomA = transaction.bookings().findResourceId("Room A").orElseThrow();
 
-                return result.getLong("resource_id");
-            }
+            System.out.println("Booking Room A at " + CONTESTED_HOUR + " for Zainab Musah");
+
+            transaction.bookings().create(zainab, roomA, CONTESTED_HOUR);
+
+            throw new IllegalStateException("Room A was booked twice for the same hour");
+
+        } catch (BookingConflictException e) {
+            System.out.println("Refused by the database:");
+            System.out.println(e.getMessage());
         }
     }
 }

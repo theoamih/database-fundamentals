@@ -24,7 +24,7 @@ public final class MemberRepository {
 
         String sql = """
                 INSERT INTO member (company_id, name, email, notes)
-                VALUES (?, ?, ?, ?)
+                VALUES (?, ?, LOWER(?), ?)
                 RETURNING member_id
                 """;
 
@@ -58,20 +58,25 @@ public final class MemberRepository {
             statement.setLong(1, memberId);
 
             try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? Optional.of(toMember(result)) : Optional.empty();
+            }
+        }
+    }
 
-                if (!result.next()) {
-                    return Optional.empty();
-                }
+    public Optional<Member> findByEmail(String email) throws SQLException {
 
-                Member member = new Member(
-                        result.getLong("member_id"),
-                        result.getObject("company_id", Long.class),
-                        result.getString("name"),
-                        result.getString("email"),
-                        result.getString("notes")
-                );
+        String sql = """
+                SELECT member_id, company_id, name, email, notes
+                FROM member
+                WHERE email = LOWER(?)
+                """;
 
-                return Optional.of(member);
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, email);
+
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? Optional.of(toMember(result)) : Optional.empty();
             }
         }
     }
@@ -85,7 +90,7 @@ public final class MemberRepository {
                 UPDATE member
                 SET company_id = ?,
                     name = ?,
-                    email = ?,
+                    email = LOWER(?),
                     notes = ?
                 WHERE member_id = ?
                 """;
@@ -118,5 +123,16 @@ public final class MemberRepository {
 
             return statement.executeUpdate() == 1;
         }
+    }
+
+
+    private static Member toMember(ResultSet result) throws SQLException {
+        return new Member(
+                result.getLong("member_id"),
+                result.getObject("company_id", Long.class),
+                result.getString("name"),
+                result.getString("email"),
+                result.getString("notes")
+        );
     }
 }
