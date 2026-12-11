@@ -38,7 +38,7 @@ The conceptual and logical models were documented and committed before physical 
 
 Readers interested in understanding why particular decisions were made should begin with `MODEL.md` and `DESIGN_RATIONALE.md`.
 
-The implementation is scoped to the lab's tasks. Some things that may look like omissions, such as no access control, no index on the audit table and optional member names, are deliberate decisions. They are listed with their reasons in [section 12, Deliberate Design Choices](#12-deliberate-design-choices). Please read that section before treating any of them as a defect.
+The implementation is scoped to the lab's tasks. Some things that may look like omissions, such as no access control and optional member names, are deliberate decisions. They are listed with their reasons in [section 12, Deliberate Design Choices](#12-deliberate-design-choices). Please read that section before treating any of them as a defect.
 
 ## 3. Implemented Solution
 
@@ -109,7 +109,7 @@ The original CSV files remain unchanged. Data inconsistencies and uncertain hist
 
 - Java Development Kit (JDK) 17 or later.
 - Apache Maven.
-- PostgreSQL 17.
+- PostgreSQL 17 or later (developed and tested on 18).
 
 Verify the Java and Maven installations:
 
@@ -227,6 +227,8 @@ Once the database has been initialized, run:
 mvn compile exec:java
 ```
 
+(`pom.xml` sets `com.thehub.Demo` as the default main class, so no `-Dexec.mainClass` is needed.)
+
 The demonstration:
 
 1. Searches for available rooms at a specified booking hour.
@@ -254,8 +256,10 @@ Available rooms: [Room B]
 CRUD demonstration completed successfully.
 
 === DOUBLE BOOKING ===
-...
+Booking Room A at 2025-02-20T11:00 for Zainab Musah
 Refused by the database:
+Resource 1 is already booked at 2025-02-20T11:00
+ERROR: duplicate key value violates unique constraint "uq_booking_resource_hour"
 ...
 ```
 
@@ -309,17 +313,19 @@ The [constraint tests](src/test/sql/constraint_tests.sql) verify:
 - Rejection of booking changes without an actor.
 - Automatic recording of price-change attribution.
 
-Run from the project root with `psql`, which is installed with PostgreSQL:
+Open the file in a SQL client such as pgAdmin or DBeaver and run it as one script, or run it from the project root with `psql`, which is installed with PostgreSQL:
 
 ```bash
 psql -h localhost -U postgres -d thehub -f src/test/sql/constraint_tests.sql
 ```
 
-Each test prints a `PASS` notice. A failing test stops the script with an error.
+Each test prints a `PASS` notice, shown in the client's messages or output panel. A failing test raises an error, and the tests after it do not run.
 
 ### 9.2 Unbooked Room Fixture
 
 Both rooms in the supplied dataset have February reservations. The [unbooked room fixture](src/test/sql/q1_unbooked_room.sql) verifies that the utilization query also includes rooms with no booking activity.
+
+Run it the same way, in a SQL client or with:
 
 ```bash
 psql -h localhost -U postgres -d thehub -f src/test/sql/q1_unbooked_room.sql
@@ -352,6 +358,7 @@ The implementation focuses on the requirements of the applied lab rather than pr
 - Historical information unavailable in the supplied records is marked as estimated, inferred or unknown where appropriate.
 - Booking audit attribution records an application-supplied actor rather than an independently authenticated staff identity.
 - Database role management and protection against privileged administrative changes are outside the implementation's scope.
+- Invoices and membership periods are not protected by triggers; restricting who can change them is part of access control, which is out of scope.
 - Existing commercial terms and booking audit records are protected against ordinary modification through database triggers.
 - Room availability reflects the database state when the query executes; the uniqueness constraint provides the final guarantee against double booking.
 
@@ -370,10 +377,8 @@ and in MODEL.md.
   inventing a name (MODEL.md 2.3).
 - **`.env` values are read literally.** Quotes and backslashes are not interpreted, so a
   password is used exactly as written. Three settings do not justify a parsing library.
-- **No index on `booking_audit`.** No query in this project reads audit history. An index is
-  added only when a real query benefits from it.
-- **The tests stop at the first failure.** `constraint_tests.sql` runs with `ON_ERROR_STOP`, so a
-  failing rule stops the script and is impossible to miss. Each test prints PASS when it holds.
+- **The tests stop at the first failure.** A failing test raises an error that aborts the
+  transaction, so it is impossible to miss. Each test prints PASS when it holds.
 - **No access control.** The brief asks for audit and history, not restricted accounts. The
   triggers refuse UPDATE, DELETE and TRUNCATE on price versions and audit records for every user.
   The application connects as the database owner, who could still disable the triggers or edit
