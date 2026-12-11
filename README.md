@@ -38,6 +38,8 @@ The conceptual and logical models were documented and committed before physical 
 
 Readers interested in understanding why particular decisions were made should begin with `MODEL.md` and `DESIGN_RATIONALE.md`.
 
+The implementation is scoped to the lab's tasks. Some things that may look like omissions, such as no access control, no index on the audit table and optional member names, are deliberate decisions. They are listed with their reasons in [section 12, Deliberate Design Choices](#12-deliberate-design-choices). Please read that section before treating any of them as a defect.
+
 ## 3. Implemented Solution
 
 The implementation consists of a PostgreSQL database and a Java JDBC data-access layer.
@@ -354,3 +356,29 @@ The implementation focuses on the requirements of the applied lab rather than pr
 - Room availability reflects the database state when the query executes; the uniqueness constraint provides the final guarantee against double booking.
 
 Detailed assumptions, unresolved ambiguities and design trade-offs are documented in `MODEL.md` and `DESIGN_RATIONALE.md`.
+
+## 12. Deliberate Design Choices
+
+Some things in this project may look like omissions. They are decisions, explained here
+and in MODEL.md.
+
+- **Actor validation lives in the database.** Every audited change calls `current_actor()`
+  (02_functions.sql), which refuses a missing or blank actor. The Java layer only passes the
+  value through, so no route can skip the check. Test 8 in `constraint_tests.sql` covers it.
+- **`member.name` is optional.** One member (efua@greenghana.org) appears only in the invoices,
+  with no name. Keeping her preserves GHS 4,000 of invoices and her place in Q3 without
+  inventing a name (MODEL.md 2.3).
+- **`.env` values are read literally.** Quotes and backslashes are not interpreted, so a
+  password is used exactly as written. Three settings do not justify a parsing library.
+- **No index on `booking_audit`.** No query in this project reads audit history. An index is
+  added only when a real query benefits from it.
+- **The tests stop at the first failure.** `constraint_tests.sql` runs with `ON_ERROR_STOP`, so a
+  failing rule stops the script and is impossible to miss. Each test prints PASS when it holds.
+- **No access control.** The brief asks for audit and history, not restricted accounts. The
+  triggers refuse UPDATE, DELETE and TRUNCATE on price versions and audit records for every user.
+  The application connects as the database owner, who could still disable the triggers or edit
+  invoices and membership periods; a production deployment would connect through a restricted
+  role (DESIGN_RATIONALE.md, section 3).
+- **The structure is intentionally small.** Two repositories, a `Transaction` class and records.
+  Extra layers (a resource repository, a logging framework) were left out because the lab asks
+  for a data-access layer over two entities, and each layer would add code without adding behaviour.
